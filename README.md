@@ -1,0 +1,48 @@
+# SONOFF TP-WGZBA (Zigbee2MQTT) - Remote Temperature
+
+[![Import blueprint in Home Assistant](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fricfio%2Fha-blueprint-sonoff-tp-wgzba-remote-temperature%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fsonoff-tp-wgzba-remote-temperature.yaml)
+
+Home Assistant blueprint for synchronizing an external temperature sensor with a SONOFF TP-WGZBA thermostat.
+
+## Features
+
+- Converts °C, °F and K readings to °C.
+- Rejects non-numeric, unavailable, out-of-range and stale readings.
+- Writes valid readings with `number.set_value`.
+- Never changes the thermostat's temperature-source selector.
+- Supports startup, immediate source changes, and periodic safety checks.
+- Debounces rapid source updates.
+- Leaves the last external value unchanged when the source is not reliable.
+
+## Requirements
+
+- Home Assistant 2024.10 or later.
+- A TP-WGZBA exposing `heating_temperature_sensor_select` and `external_temperature_input`.
+- Zigbee2MQTT is the primary target. ZHA compatibility depends on the entities exposed by the installed quirk/integration.
+
+## Installation
+
+Import `blueprints/automation/sonoff-tp-wgzba-remote-temperature.yaml` in **Settings → Automations & scenes → Blueprints → Import blueprint**, or copy it into `<config>/blueprints/automation/`.
+
+Select the TP-WGZBA device and the remote sensor. Before enabling the automation, manually set the thermostat selector to `remote_temperature` if desired. The blueprint discovers the external temperature input entity and never changes the thermostat selector. An optional number-entity override is available in Advanced.
+
+## Offline handling
+
+If the source is invalid or stale, the blueprint leaves the last external value and the thermostat selector unchanged. The user can manually select `local_temperature` or `remote_source_offline` when required.
+
+The blueprint validates the sensor state, unit, configured temperature range and `last_reported` age. The firmware response to an offline remote source should still be verified on the actual thermostat.
+
+The accepted temperature range is `0…99.9 °C`, matching the documented range of the TP-WGZBA `external_temperature_input`. Values outside this hardware range are rejected and the last external value is left unchanged.
+
+## Known limitations
+
+No physical TP-WGZBA or ZHA test environment is included in this repository. Hardware verification remains necessary for firmware fallback behavior, entity availability after Zigbee restarts, and ZHA-specific entity exposure.
+
+## References
+
+- [SONOFF TP-WGZBA product page](https://sonoff.tech/products/sonoff-thermostat-core-zigbee-smart-thermostat-tp-wgzba)
+- [SONOFF Home Assistant instructions](https://sonoff.tech/en-it/blogs/news/home-assistant-blueprint-for-sonoff-thermostats-with-external-temperature-sensor)
+
+## License
+
+MIT. This project is not affiliated with or endorsed by SONOFF or ITEAD.

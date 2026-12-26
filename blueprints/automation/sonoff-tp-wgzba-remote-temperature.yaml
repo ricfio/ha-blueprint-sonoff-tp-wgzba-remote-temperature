@@ -1,0 +1,165 @@
+# SONOFF TP-WGZBA (Zigbee2MQTT) - Remote Temperature
+# Version: 0.1.0
+
+blueprint:
+  name: SONOFF TP-WGZBA (Zigbee2MQTT) - Remote Temperature
+  description: Synchronizes an external temperature sensor with a SONOFF TP-WGZBA. The thermostat device is selected directly and its Zigbee2MQTT entities are discovered automatically.
+  domain: automation
+  author: ricfio
+  source_url: https://github.com/ricfio/ha-blueprint-sonoff-tp-wgzba-remote-temperature/blob/main/blueprints/automation/sonoff-tp-wgzba-remote-temperature.yaml
+  homeassistant:
+    min_version: 2024.10.0
+  input:
+    thermostat:
+      name: TP-WGZBA thermostat
+      input:
+        target_device:
+          name: TP-WGZBA device
+          selector:
+            device:
+              filter:
+                - integration: mqtt
+                  manufacturer: SONOFF
+                  model: TP-WGZBA
+                - integration: mqtt
+                  manufacturer: SONOFF
+                  model_id: TP-WGZBA
+                - integration: zha
+                  manufacturer: SONOFF
+                  model: TP-WGZBA
+        source_entity:
+          name: External temperature sensor
+          selector:
+            entity:
+              filter:
+                - domain: sensor
+                  device_class: temperature
+    timing:
+      name: Synchronization
+      input:
+        debounce_seconds:
+          name: Source update debounce
+          default: 5
+          selector:
+            number:
+              min: 0
+              max: 60
+              step: 1
+              unit_of_measurement: s
+              mode: slider
+        safety_pattern:
+          name: Safety check interval
+          default: "/30"
+          selector:
+            select:
+              options:
+                - label: Every 10 minutes
+                  value: "/10"
+                - label: Every 15 minutes
+                  value: "/15"
+                - label: Every 30 minutes
+                  value: "/30"
+                - label: Every hour
+                  value: "/60"
+    safety:
+      name: Validation
+      input:
+        stale_minutes:
+          name: Maximum reading age
+          default: 120
+          selector:
+            number:
+              min: 0
+              max: 720
+              step: 10
+              unit_of_measurement: min
+              mode: box
+        minimum_celsius:
+          name: Minimum temperature accepted by TP-WGZBA
+          description: The lower limit supported by the TP-WGZBA external temperature input.
+          default: 0
+          selector:
+            number:
+              min: 0
+              max: 99.9
+              step: 0.1
+              unit_of_measurement: °C
+        maximum_celsius:
+          name: Maximum temperature accepted by TP-WGZBA
+          description: The upper limit supported by the TP-WGZBA external temperature input.
+          default: 99.9
+          selector:
+            number:
+              min: 0
+              max: 99.9
+              step: 0.1
+              unit_of_measurement: °C
+    advanced:
+      name: Advanced entity override
+      input:
+        number_override:
+          name: External temperature input override
+          default: ""
+          selector:
+            entity:
+              filter:
+                - domain: number
+
+mode: restart
+max_exceeded: silent
+variables:
+  target_device: !input target_device
+  source_entity: !input source_entity
+  number_override: !input number_override
+  stale_minutes: !input stale_minutes
+  debounce_seconds: !input debounce_seconds
+  minimum_celsius: !input minimum_celsius
+  maximum_celsius: !input maximum_celsius
+  numbers: "{{ (device_entities(target_device) or []) | select('match', '^number\\..*_external_temperature_input(?:_[0-9]+)?$') | list }}"
+  private_numbers: "{{ (device_entities(target_device) or []) | select('match', '^number\\..*_remote_property_linkage_remote_temp(?:_[0-9]+)?$') | list }}"
+  discovered_numbers: "{{ numbers if numbers | count == 1 else (private_numbers if private_numbers | count == 1 else []) }}"
+  external_temperature: "{{ number_override if number_override | trim else (discovered_numbers[0] if discovered_numbers | count == 1 else '') }}"
+
+triggers:
+  - trigger: event
+    event_type: state_changed
+    event_data:
+      entity_id: !input source_entity
+    id: source_changed
+  - trigger: time_pattern
+    minutes: !input safety_pattern
+    id: safety_check
+  - trigger: homeassistant
+    event: start
+    id: startup
+conditions:
+  - condition: template
+    value_template: "{{ external_temperature | trim != '' and source_entity not in (device_entities(target_device) or []) }}"
+  - condition: template
+    value_template: >-
+      {{ trigger.id != 'source_changed' or trigger.event.data.old_state is none
+         or trigger.event.data.new_state is none
+         or trigger.event.data.old_state.state != trigger.event.data.new_state.state
+         or trigger.event.data.old_state.attributes.unit_of_measurement != trigger.event.data.new_state.attributes.unit_of_measurement }}
+actions:
+  - if:
+      - condition: template
+        value_template: "{{ trigger.id == 'source_changed' and debounce_seconds | int(0) > 0 }}"
+    then:
+      - delay:
+          seconds: "{{ debounce_seconds | int(0) }}"
+  - variables:
+      value: "{{ states(source_entity) }}"
+      unit: "{{ state_attr(source_entity, 'unit_of_measurement') | string | trim }}"
+      celsius: >-
+        {% if is_number(value) and unit in ['°C', '℃'] %}{{ value | float }}{% elif is_number(value) and unit in ['°F', '℉'] %}{{ (value | float - 32) * 5 / 9 }}{% elif is_number(value) and unit == 'K' %}{{ value | float - 273.15 }}{% endif %}
+      age: "{{ 999999 if states[source_entity] is none else (now() - states[source_entity].last_reported).total_seconds() / 60 }}"
+      valid: "{{ celsius != '' and minimum_celsius | float <= celsius | float <= maximum_celsius | float and (stale_minutes | int(0) == 0 or age | float <= stale_minutes | int(0)) }}"
+  - choose:
+      - conditions: "{{ valid }}"
+        sequence:
+          - action: number.set_value
+            target:
+              entity_id: "{{ external_temperature | trim }}"
+            data:
+              value: "{{ celsius | float | round(1) }}"

@@ -1,0 +1,8 @@
+# Changelog
+
+## 0.1.0 - Initial development release of the SONOFF TP-WGZBA (Zigbee2MQTT) remote temperature blueprint
+
+- Select the TP-WGZBA device directly and discover its external temperature input automatically.
+- Synchronize valid source changes immediately with a short configurable debounce.
+- Use periodic updates as safety checks for stale or unavailable readings.
+- Add configurable validation, freshness checking, and advanced entity overrides without changing the thermostat selector.
