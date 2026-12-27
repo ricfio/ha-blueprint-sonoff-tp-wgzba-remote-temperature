@@ -12,9 +12,10 @@ Synchronize a validated external temperature sensor with the TP-WGZBA
 ## Integration scope
 
 Zigbee2MQTT is the primary supported integration. The blueprint selects the
-TP-WGZBA device, discovers its external temperature input, and provides an
-advanced number-entity override for installations with non-standard entity
-names.
+TP-WGZBA device and discovers its external temperature input. When ZHA does not
+expose a number entity, the blueprint uses the manufacturer-specific TP-WGZBA
+write path as an experimental compatibility path. An advanced number-entity
+override is available for installations with non-standard entity names.
 
 ## Important behavior
 
@@ -30,5 +31,7 @@ names.
 ## Verification limits
 
 Static YAML validation is available locally. Physical TP-WGZBA behavior,
-Zigbee2MQTT delivery, and ZHA compatibility require testing in a real Home
-Assistant installation.
+Zigbee2MQTT delivery, and ZHA writes require testing in a real Home Assistant
+installation. The ZHA attribute identifiers are based on the TP-WGZBA quirk in
+the official `zha-device-handlers` pull request, not on hardware testing in
+this repository.
