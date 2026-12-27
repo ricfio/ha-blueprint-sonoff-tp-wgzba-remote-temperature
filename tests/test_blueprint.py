@@ -77,6 +77,12 @@ def test_triggers_are_source_filtered_and_time_pattern_is_valid():
         "minutes": "safety_pattern",
         "id": "safety_check",
     }
+    assert not any(
+        trigger.get("trigger") == "event"
+        and trigger.get("event_type") == "state_changed"
+        and "event_data" not in trigger
+        for trigger in triggers
+    )
 
 
 def test_temperature_conversion_and_mqtt_zha_branches_are_present():
@@ -137,3 +143,30 @@ def test_validation_template_checks_range_and_freshness():
     assert not render("20", 121)
     assert render("20", 121, stale_minutes=0)
     assert not render("", 10)
+
+
+def test_mqtt_and_zha_write_actions_have_expected_targets():
+    actions = load_blueprint()["actions"]
+    serialized = repr(actions)
+    assert "number.set_value" in serialized
+    assert "zha.set_zigbee_cluster_attribute" in serialized
+
+    def find_zha_actions(value):
+        found = []
+        if isinstance(value, list):
+            for item in value:
+                found.extend(find_zha_actions(item))
+        elif isinstance(value, dict):
+            if value.get("action") == "zha.set_zigbee_cluster_attribute":
+                found.append(value)
+            for item in value.values():
+                found.extend(find_zha_actions(item))
+        return found
+
+    zha_actions = find_zha_actions(actions)
+    assert len(zha_actions) == 2
+    for action in zha_actions:
+        assert action["data"]["endpoint_id"] == 1
+        assert action["data"]["cluster_id"] == 0xFC11
+        assert action["data"]["attribute"] == 0x7009
+        assert action["data"]["cluster_type"] == "in"
