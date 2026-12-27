@@ -1,14 +1,16 @@
 # SONOFF TP-WGZBA (Zigbee2MQTT) - Remote Temperature
-# Version: 0.2.0
+# Version: 0.3.0
 
 blueprint:
   name: SONOFF TP-WGZBA (Zigbee2MQTT) - Remote Temperature
   description: |
-    **Version:** 0.2.0
+    **Version:** 0.3.0
 
     Synchronizes an external temperature sensor with a **SONOFF TP-WGZBA** thermostat
-    through Zigbee2MQTT. Select the thermostat device directly and let the blueprint
-    discover its external temperature input automatically.
+    through Zigbee2MQTT or ZHA. Select the thermostat device directly and let the
+    blueprint discover its external temperature input automatically. If ZHA does
+    not expose a number entity, the blueprint writes the confirmed manufacturer
+    attribute directly.
 
     The blueprint updates only `external_temperature_input`. It never changes the
     thermostat's temperature-source selector; select `remote_temperature` manually
@@ -154,6 +156,16 @@ variables:
   private_numbers: "{{ (device_entities(target_device) or []) | select('match', '^number\\..*_remote_property_linkage_remote_temp(?:_[0-9]+)?$') | list }}"
   discovered_numbers: "{{ numbers if numbers | count == 1 else (private_numbers if private_numbers | count == 1 else []) }}"
   external_temperature: "{{ number_override if number_override | trim else (discovered_numbers[0] if discovered_numbers | count == 1 else '') }}"
+  target_integration: >-
+    {% set ns = namespace(value='') %}
+    {% for identifier in device_attr(target_device, 'identifiers') or [] %}
+      {% if identifier[0] in ['mqtt', 'zha'] %}{% set ns.value = identifier[0] %}{% endif %}
+    {% endfor %}
+    {{ ns.value }}
+  target_ieee: >-
+    {% for identifier in device_attr(target_device, 'identifiers') or [] %}
+      {% if identifier[0] == 'zha' %}{{ identifier[1] }}{% endif %}
+    {% endfor %}
 
 triggers:
   - trigger: event
@@ -170,8 +182,9 @@ triggers:
 conditions:
   - condition: template
     value_template: >-
-      {{ external_temperature | trim != ''
-         and external_temperature | trim in (device_entities(target_device) or [])
+      {{ ((external_temperature | trim != ''
+            and external_temperature | trim in (device_entities(target_device) or []))
+           or (target_integration | trim == 'zha' and target_ieee | trim != ''))
          and source_entity not in (device_entities(target_device) or []) }}
   - condition: template
     value_template: >-
@@ -194,7 +207,7 @@ actions:
       age: "{{ 999999 if states[source_entity] is none else (now() - states[source_entity].last_reported).total_seconds() / 60 }}"
       valid: "{{ celsius != '' and minimum_celsius | float <= celsius | float <= maximum_celsius | float and (stale_minutes | int(0) == 0 or age | float <= stale_minutes | int(0)) }}"
   - choose:
-      - conditions: "{{ valid }}"
+      - conditions: "{{ valid and external_temperature | trim != '' }}"
         sequence:
           - condition: template
             value_template: "{{ states(external_temperature) not in ['unknown', 'unavailable'] }}"
@@ -224,3 +237,13 @@ actions:
                         entity_id: "{{ external_temperature | trim }}"
                       data:
                         value: "{{ celsius | float | round(1) }}"
+      - conditions: "{{ valid and target_integration | trim == 'zha' and target_ieee | trim != '' and external_temperature | trim == '' }}"
+        sequence:
+          - action: zha.set_zigbee_cluster_attribute
+            data:
+              ieee: "{{ target_ieee | trim }}"
+              endpoint_id: 1
+              cluster_id: 0xFC11
+              cluster_type: in
+              attribute: 0x7009
+              value: "{{ (celsius | float * 100) | round(0) | int }}"

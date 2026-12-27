@@ -59,3 +59,33 @@ def test_safety_interval_options_use_valid_time_pattern_values():
     assert values == {"/10", "/15", "/30", "0"}
     assert all(value == "0" or value.startswith("/") for value in values)
     assert all(value == "0" or 1 <= int(value[1:]) <= 59 for value in values)
+
+
+def test_triggers_are_source_filtered_and_time_pattern_is_valid():
+    automation = load_blueprint()
+    triggers = automation["triggers"]
+    source_triggers = [trigger for trigger in triggers if trigger.get("id") == "source_changed"]
+    assert len(source_triggers) == 1
+    assert source_triggers[0]["trigger"] == "event"
+    assert source_triggers[0]["event_type"] == "state_changed"
+    assert source_triggers[0]["event_data"] == {"entity_id": "source_entity"}
+
+    time_trigger = next(trigger for trigger in triggers if trigger.get("id") == "safety_check")
+    assert time_trigger == {
+        "trigger": "time_pattern",
+        "minutes": "safety_pattern",
+        "id": "safety_check",
+    }
+
+
+def test_temperature_conversion_and_mqtt_zha_branches_are_present():
+    text = BLUEPRINT.read_text(encoding="utf-8")
+    assert "(value | float - 32) * 5 / 9" in text
+    assert "value | float - 273.15" in text
+    assert "minimum_celsius | float <= celsius | float <= maximum_celsius | float" in text
+    assert "stale_minutes | int(0) == 0 or age | float <= stale_minutes | int(0)" in text
+    assert "number.set_value" in text
+    assert "zha.set_zigbee_cluster_attribute" in text
+    assert "cluster_id: 0xFC11" in text
+    assert "attribute: 0x7009" in text
+    assert "celsius | float * 100" in text

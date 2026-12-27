@@ -19,8 +19,8 @@ Home Assistant blueprint for synchronizing an external temperature sensor with a
 ## Requirements
 
 - Home Assistant 2024.10 or later.
-- A TP-WGZBA exposing `external_temperature_input`.
-- Zigbee2MQTT is the primary target. ZHA compatibility depends on the entities exposed by the installed quirk/integration.
+- A TP-WGZBA exposing `external_temperature_input`, or a ZHA quirk supporting the TP-WGZBA manufacturer cluster.
+- Zigbee2MQTT is supported through its number entity. ZHA uses the number entity when available, otherwise the confirmed manufacturer-specific write path.
 
 ## Installation
 
@@ -38,9 +38,11 @@ The blueprint validates the sensor state, unit, configured temperature range and
 
 The accepted temperature range is `0…99.9 °C`, matching the documented range of the TP-WGZBA `external_temperature_input`. Values outside this hardware range are rejected and the last external value is left unchanged. The periodic safety check resends a valid value even when the source state has not changed, which can help when a battery-powered or sleepy Zigbee device misses a command or applies it only at a later check-in.
 
+For ZHA installations without a number entity, the blueprint writes endpoint 1, cluster `0xFC11`, attribute `0x7009`, using an integer value equal to Celsius multiplied by 100. This path is based on the TP-WGZBA quirk in the official `zha-device-handlers` pull request and has not been verified on physical ZHA hardware.
+
 ## Known limitations
 
-No physical TP-WGZBA or ZHA test environment is included in this repository. Hardware verification remains necessary for firmware fallback behavior, entity availability after Zigbee restarts, and ZHA-specific entity exposure. Home Assistant and Zigbee2MQTT cannot force a battery-powered source sensor to report more often than its firmware and reporting configuration allow.
+No physical TP-WGZBA or ZHA test environment is included in this repository. Hardware verification remains necessary for firmware fallback behavior, entity availability after Zigbee restarts, ZHA entity exposure, and the manufacturer-specific write path. Home Assistant and Zigbee2MQTT cannot force a battery-powered source sensor to report more often than its firmware and reporting configuration allow.
 
 ## References
 
