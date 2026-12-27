@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.4.0 - Improve ZHA support and test coverage
+
+- Add bounded ZHA write retries using the configured retry settings.
+- Add a GitHub Actions workflow for automated test execution.
+- Render and test the temperature conversion template for °C, °F, and K.
+- Test temperature range and freshness validation paths.
+- Test MQTT and ZHA write branches and source-filtered triggers.
+- Document the experimental ZHA path and its hardware verification limits.
+
 ## 0.3.0 - Add experimental ZHA support
 
 - Add a ZHA write path using the confirmed TP-WGZBA manufacturer attribute.

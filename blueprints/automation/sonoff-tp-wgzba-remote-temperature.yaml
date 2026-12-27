@@ -1,10 +1,10 @@
 # SONOFF TP-WGZBA (Zigbee2MQTT) - Remote Temperature
-# Version: 0.3.0
+# Version: 0.4.0
 
 blueprint:
   name: SONOFF TP-WGZBA (Zigbee2MQTT) - Remote Temperature
   description: >-
-    **Version:** 0.3.0
+    **Version:** 0.4.0
 
 
     Synchronizes an external temperature sensor with a **SONOFF TP-WGZBA** thermostat through Zigbee2MQTT or ZHA. Select the thermostat device directly and let the blueprint discover its external temperature input automatically. If ZHA does not expose a number entity, the blueprint writes the confirmed manufacturer attribute directly.
