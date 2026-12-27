@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.0 - Improve TP-WGZBA synchronization reliability
+
+- Add bounded write retries with state confirmation.
+- Resend valid values periodically to recover from missed or delayed Zigbee check-ins.
+- Add validation for safety-check time-pattern values.
+- Ignore generated Python test artifacts.
+
 ## 0.1.0 - Initial development release of the SONOFF TP-WGZBA (Zigbee2MQTT) remote temperature blueprint
 
 - Select the TP-WGZBA device directly and discover its external temperature input automatically.
