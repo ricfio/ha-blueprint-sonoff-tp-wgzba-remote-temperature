@@ -12,6 +12,7 @@ Home Assistant blueprint for synchronizing an external temperature sensor with a
 - Never changes the thermostat's temperature-source selector.
 - Supports startup, immediate source changes, and periodic safety checks.
 - Resends the current valid value periodically to recover from missed or delayed Zigbee check-ins.
+- Retries writes a limited number of times when the TP-WGZBA does not report the requested value back.
 - Debounces rapid source updates.
 - Leaves the last external value unchanged when the source is not reliable.
 
@@ -26,6 +27,8 @@ Home Assistant blueprint for synchronizing an external temperature sensor with a
 Import `blueprints/automation/sonoff-tp-wgzba-remote-temperature.yaml` in **Settings → Automations & scenes → Blueprints → Import blueprint**, or copy it into `<config>/blueprints/automation/`.
 
 Select the TP-WGZBA device and the remote sensor. Before enabling the automation, manually set the thermostat selector to `remote_temperature` if desired. The blueprint discovers the external temperature input entity and never changes the thermostat selector. An optional number-entity override is available in Advanced.
+
+The Advanced synchronization options control how many times a write is retried and how long the automation waits between retries. Retries are bounded and stop as soon as the target number reports the requested value.
 
 ## Offline handling
 

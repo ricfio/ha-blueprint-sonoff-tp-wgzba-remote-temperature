@@ -73,7 +73,27 @@ blueprint:
                 - label: Every 30 minutes
                   value: "/30"
                 - label: Every hour
-                  value: "/60"
+                  value: "0"
+        write_retries:
+          name: Additional write retries
+          description: Retries a value when the TP-WGZBA does not report it back after a write.
+          default: 2
+          selector:
+            number:
+              min: 0
+              max: 3
+              step: 1
+              mode: slider
+        retry_delay_seconds:
+          name: Delay between write retries
+          default: 5
+          selector:
+            number:
+              min: 1
+              max: 15
+              step: 1
+              unit_of_measurement: s
+              mode: slider
     safety:
       name: Validation
       input:
@@ -126,6 +146,8 @@ variables:
   number_override: !input number_override
   stale_minutes: !input stale_minutes
   debounce_seconds: !input debounce_seconds
+  write_retries: !input write_retries
+  retry_delay_seconds: !input retry_delay_seconds
   minimum_celsius: !input minimum_celsius
   maximum_celsius: !input maximum_celsius
   numbers: "{{ (device_entities(target_device) or []) | select('match', '^number\\..*_external_temperature_input(?:_[0-9]+)?$') | list }}"
@@ -181,3 +203,24 @@ actions:
               entity_id: "{{ external_temperature | trim }}"
             data:
               value: "{{ celsius | float | round(1) }}"
+          - if:
+              - condition: template
+                value_template: "{{ write_retries | int(0) > 0 }}"
+            then:
+              - repeat:
+                  until:
+                    - condition: template
+                      value_template: >-
+                        {{ states(external_temperature) | float(none)
+                           == celsius | float | round(1)
+                           or repeat.index >= write_retries | int(0) }}
+                  sequence:
+                    - delay:
+                        seconds: "{{ retry_delay_seconds | int(5) }}"
+                    - condition: template
+                      value_template: "{{ states(external_temperature) not in ['unknown', 'unavailable'] }}"
+                    - action: number.set_value
+                      target:
+                        entity_id: "{{ external_temperature | trim }}"
+                      data:
+                        value: "{{ celsius | float | round(1) }}"
