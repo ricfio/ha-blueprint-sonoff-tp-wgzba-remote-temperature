@@ -116,3 +116,24 @@ def test_temperature_conversion_template_renders_supported_units():
     assert render(21.5, "°C") == 21.5
     assert render(68, "°F") == 20.0
     assert render(293.15, "K") == 20.0
+
+
+def test_validation_template_checks_range_and_freshness():
+    blueprint = load_blueprint()
+    validation_template = blueprint["actions"][1]["variables"]["valid"]
+
+    def render(celsius, age, stale_minutes=120, minimum=0, maximum=99.9):
+        return Template(validation_template).render(
+            celsius=celsius,
+            age=age,
+            stale_minutes=stale_minutes,
+            minimum_celsius=minimum,
+            maximum_celsius=maximum,
+        ).strip().lower() == "true"
+
+    assert render("20", 10)
+    assert not render("-1", 10)
+    assert not render("100", 10)
+    assert not render("20", 121)
+    assert render("20", 121, stale_minutes=0)
+    assert not render("", 10)
