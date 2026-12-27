@@ -1,6 +1,7 @@
 from pathlib import Path
 
 import yaml
+from jinja2 import Template
 
 
 BLUEPRINT = Path(__file__).parents[1] / "blueprints/automation/sonoff-tp-wgzba-remote-temperature.yaml"
@@ -90,3 +91,28 @@ def test_temperature_conversion_and_mqtt_zha_branches_are_present():
     assert "attribute: 0x7009" in text
     assert "celsius | float * 100" in text
     assert text.count("zha.set_zigbee_cluster_attribute") == 2
+
+
+def test_temperature_conversion_template_renders_supported_units():
+    blueprint = load_blueprint()
+    conversion_template = blueprint["actions"][1]["variables"]["celsius"]
+
+    def is_number(value):
+        try:
+            float(value)
+            return True
+        except (TypeError, ValueError):
+            return False
+
+    def render(value, unit):
+        return float(
+            Template(conversion_template).render(
+                value=value,
+                unit=unit,
+                is_number=is_number,
+            ).strip()
+        )
+
+    assert render(21.5, "°C") == 21.5
+    assert render(68, "°F") == 20.0
+    assert render(293.15, "K") == 20.0
