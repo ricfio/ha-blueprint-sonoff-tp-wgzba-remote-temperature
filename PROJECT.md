@@ -27,11 +27,6 @@ names.
 - Accepted values use °C, °F, or K and must convert to the TP-WGZBA range of
   `0...99.9 °C`.
 
-## Release state
-
-The current initial release is `0.1.0`. Keep the version synchronized between
-the blueprint comment and `CHANGELOG.md`; do not duplicate it in the README.
-
 ## Verification limits
 
 Static YAML validation is available locally. Physical TP-WGZBA behavior,
