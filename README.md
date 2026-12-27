@@ -38,7 +38,7 @@ The blueprint validates the sensor state, unit, configured temperature range and
 
 The accepted temperature range is `0…99.9 °C`, matching the documented range of the TP-WGZBA `external_temperature_input`. Values outside this hardware range are rejected and the last external value is left unchanged. The periodic safety check resends a valid value even when the source state has not changed, which can help when a battery-powered or sleepy Zigbee device misses a command or applies it only at a later check-in.
 
-For ZHA installations without a number entity, the blueprint writes endpoint 1, cluster `0xFC11`, attribute `0x7009`, using an integer value equal to Celsius multiplied by 100. This path is based on the TP-WGZBA quirk in the official `zha-device-handlers` pull request and has not been verified on physical ZHA hardware.
+For ZHA installations without a number entity, the blueprint writes endpoint 1, cluster `0xFC11`, attribute `0x7009`, using an integer value equal to Celsius multiplied by 100. The bounded retry settings also apply to this path. This path is based on the TP-WGZBA quirk in the official `zha-device-handlers` pull request and has not been verified on physical ZHA hardware.
 
 ## Known limitations
 

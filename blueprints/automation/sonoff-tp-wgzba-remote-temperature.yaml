@@ -242,3 +242,20 @@ actions:
               cluster_type: in
               attribute: 0x7009
               value: "{{ (celsius | float * 100) | round(0) | int }}"
+          - if:
+              - condition: template
+                value_template: "{{ write_retries | int(0) > 0 }}"
+            then:
+              - repeat:
+                  count: "{{ write_retries | int(0) }}"
+                  sequence:
+                    - delay:
+                        seconds: "{{ retry_delay_seconds | int(5) }}"
+                    - action: zha.set_zigbee_cluster_attribute
+                      data:
+                        ieee: "{{ target_ieee | trim }}"
+                        endpoint_id: 1
+                        cluster_id: 0xFC11
+                        cluster_type: in
+                        attribute: 0x7009
+                        value: "{{ (celsius | float * 100) | round(0) | int }}"

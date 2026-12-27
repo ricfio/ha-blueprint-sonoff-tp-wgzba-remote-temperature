@@ -5,6 +5,7 @@
 - Add a ZHA write path using the confirmed TP-WGZBA manufacturer attribute.
 - Validate source-filtered triggers and temperature conversion branches with tests.
 - Document the tested static behavior and the remaining hardware verification limits.
+- Apply bounded ZHA write retries consistently with the Zigbee2MQTT path.
 
 ## 0.2.0 - Improve TP-WGZBA synchronization reliability
 

@@ -89,3 +89,4 @@ def test_temperature_conversion_and_mqtt_zha_branches_are_present():
     assert "cluster_id: 0xFC11" in text
     assert "attribute: 0x7009" in text
     assert "celsius | float * 100" in text
+    assert text.count("zha.set_zigbee_cluster_attribute") == 2
