@@ -18,8 +18,7 @@ blueprint:
     of 0…99.9 °C, and are not stale. Source changes are debounced and periodic checks
     provide a safety refresh for stale or unavailable readings.
   domain: automation
-  author: ricfio
-  source_url: https://github.com/ricfio/ha-blueprint-sonoff-tp-wgzba-remote-temperature/blob/main/blueprints/automation/sonoff-tp-wgzba-remote-temperature.yaml
+  author: Riccardo Fiorenza
   homeassistant:
     min_version: 2024.10.0
   input:
