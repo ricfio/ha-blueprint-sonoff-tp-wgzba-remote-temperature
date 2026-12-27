@@ -42,9 +42,20 @@ def test_blueprint_declares_all_inputs_used():
         "source_entity",
         "debounce_seconds",
         "safety_pattern",
+        "write_retries",
+        "retry_delay_seconds",
         "stale_minutes",
         "minimum_celsius",
         "maximum_celsius",
         "number_override",
     ):
         assert f"!input {input_name}" in text
+
+
+def test_safety_interval_options_use_valid_time_pattern_values():
+    blueprint = load_blueprint()["blueprint"]
+    options = blueprint["input"]["timing"]["input"]["safety_pattern"]["selector"]["select"]["options"]
+    values = {option["value"] for option in options}
+    assert values == {"/10", "/15", "/30", "0"}
+    assert all(value == "0" or value.startswith("/") for value in values)
+    assert all(value == "0" or 1 <= int(value[1:]) <= 59 for value in values)
