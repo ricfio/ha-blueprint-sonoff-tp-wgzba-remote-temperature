@@ -3,22 +3,17 @@
 
 blueprint:
   name: SONOFF TP-WGZBA (Zigbee2MQTT) - Remote Temperature
-  description: |
+  description: >-
     **Version:** 0.3.0
 
-    Synchronizes an external temperature sensor with a **SONOFF TP-WGZBA** thermostat
-    through Zigbee2MQTT or ZHA. Select the thermostat device directly and let the
-    blueprint discover its external temperature input automatically. If ZHA does
-    not expose a number entity, the blueprint writes the confirmed manufacturer
-    attribute directly.
 
-    The blueprint updates only `external_temperature_input`. It never changes the
-    thermostat's temperature-source selector; select `remote_temperature` manually
-    when you want the thermostat to use the external value.
+    Synchronizes an external temperature sensor with a **SONOFF TP-WGZBA** thermostat through Zigbee2MQTT or ZHA. Select the thermostat device directly and let the blueprint discover its external temperature input automatically. If ZHA does not expose a number entity, the blueprint writes the confirmed manufacturer attribute directly.
 
-    Valid readings are numeric, use °C, °F or K, are within the TP-WGZBA input range
-    of 0…99.9 °C, and are not stale. Source changes are debounced and periodic checks
-    resend valid values to recover from missed or delayed Zigbee check-ins.
+
+    The blueprint updates only `external_temperature_input`. It never changes the thermostat's temperature-source selector; select `remote_temperature` manually when you want the thermostat to use the external value.
+
+
+    Valid readings are numeric, use °C, °F or K, are within the TP-WGZBA input range of 0…99.9 °C, and are not stale. Source changes are debounced and periodic checks resend valid values to recover from missed or delayed Zigbee check-ins.
   domain: automation
   author: Riccardo Fiorenza
   homeassistant:
