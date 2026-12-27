@@ -16,7 +16,7 @@ blueprint:
 
     Valid readings are numeric, use °C, °F or K, are within the TP-WGZBA input range
     of 0…99.9 °C, and are not stale. Source changes are debounced and periodic checks
-    provide a safety refresh for stale or unavailable readings.
+    resend valid values to recover from missed or delayed Zigbee check-ins.
   domain: automation
   author: Riccardo Fiorenza
   homeassistant:
@@ -61,7 +61,8 @@ blueprint:
               mode: slider
         safety_pattern:
           name: Safety check interval
-          default: "/30"
+          description: Resends the current valid value even when the source has not changed.
+          default: "/10"
           selector:
             select:
               options:
@@ -146,7 +147,10 @@ triggers:
     id: startup
 conditions:
   - condition: template
-    value_template: "{{ external_temperature | trim != '' and source_entity not in (device_entities(target_device) or []) }}"
+    value_template: >-
+      {{ external_temperature | trim != ''
+         and external_temperature | trim in (device_entities(target_device) or [])
+         and source_entity not in (device_entities(target_device) or []) }}
   - condition: template
     value_template: >-
       {{ trigger.id != 'source_changed' or trigger.event.data.old_state is none
@@ -170,6 +174,8 @@ actions:
   - choose:
       - conditions: "{{ valid }}"
         sequence:
+          - condition: template
+            value_template: "{{ states(external_temperature) not in ['unknown', 'unavailable'] }}"
           - action: number.set_value
             target:
               entity_id: "{{ external_temperature | trim }}"

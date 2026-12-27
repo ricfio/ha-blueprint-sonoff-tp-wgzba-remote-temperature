@@ -6,3 +6,4 @@
 - Synchronize valid source changes immediately with a short configurable debounce.
 - Use periodic updates as safety checks for stale or unavailable readings.
 - Add configurable validation, freshness checking, and advanced entity overrides without changing the thermostat selector.
+- Resend valid values periodically to improve recovery from missed or delayed Zigbee check-ins.

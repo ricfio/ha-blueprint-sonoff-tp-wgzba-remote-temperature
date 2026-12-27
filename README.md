@@ -11,13 +11,14 @@ Home Assistant blueprint for synchronizing an external temperature sensor with a
 - Writes valid readings with `number.set_value`.
 - Never changes the thermostat's temperature-source selector.
 - Supports startup, immediate source changes, and periodic safety checks.
+- Resends the current valid value periodically to recover from missed or delayed Zigbee check-ins.
 - Debounces rapid source updates.
 - Leaves the last external value unchanged when the source is not reliable.
 
 ## Requirements
 
 - Home Assistant 2024.10 or later.
-- A TP-WGZBA exposing `heating_temperature_sensor_select` and `external_temperature_input`.
+- A TP-WGZBA exposing `external_temperature_input`.
 - Zigbee2MQTT is the primary target. ZHA compatibility depends on the entities exposed by the installed quirk/integration.
 
 ## Installation
@@ -32,11 +33,11 @@ If the source is invalid or stale, the blueprint leaves the last external value 
 
 The blueprint validates the sensor state, unit, configured temperature range and `last_reported` age. The firmware response to an offline remote source should still be verified on the actual thermostat.
 
-The accepted temperature range is `0…99.9 °C`, matching the documented range of the TP-WGZBA `external_temperature_input`. Values outside this hardware range are rejected and the last external value is left unchanged.
+The accepted temperature range is `0…99.9 °C`, matching the documented range of the TP-WGZBA `external_temperature_input`. Values outside this hardware range are rejected and the last external value is left unchanged. The periodic safety check resends a valid value even when the source state has not changed, which can help when a battery-powered or sleepy Zigbee device misses a command or applies it only at a later check-in.
 
 ## Known limitations
 
-No physical TP-WGZBA or ZHA test environment is included in this repository. Hardware verification remains necessary for firmware fallback behavior, entity availability after Zigbee restarts, and ZHA-specific entity exposure.
+No physical TP-WGZBA or ZHA test environment is included in this repository. Hardware verification remains necessary for firmware fallback behavior, entity availability after Zigbee restarts, and ZHA-specific entity exposure. Home Assistant and Zigbee2MQTT cannot force a battery-powered source sensor to report more often than its firmware and reporting configuration allow.
 
 ## References
 
